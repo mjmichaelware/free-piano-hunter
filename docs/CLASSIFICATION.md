@@ -37,9 +37,9 @@ By default only `match` listings trigger alerts. Add `"possible"` to `classify.a
 Try a title locally:
 
 ```sh
-free-piano-hunter classify "Casio Privia PX-160" --description "88 weighted keys, free"
-free-piano-hunter classify "Free upright piano" --description "Needs tuning"
-free-piano-hunter classify "Yamaha PSR-E373 61-key"
+.venv/bin/free-piano-hunter classify "Casio Privia PX-160" --description "88 weighted keys, free"
+.venv/bin/free-piano-hunter classify "Free upright piano" --description "Needs tuning"
+.venv/bin/free-piano-hunter classify "Yamaha PSR-E373 61-key"
 ```
 
 ## Optional LLM

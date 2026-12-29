@@ -3,15 +3,28 @@
 from __future__ import annotations
 
 import re
-from datetime import datetime
+from datetime import datetime, timezone, tzinfo
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 
-def zone(name: str) -> ZoneInfo:
-    try:
-        return ZoneInfo(name or "UTC")
-    except ZoneInfoNotFoundError:
-        return ZoneInfo("UTC")
+def zone(name: str) -> tzinfo:
+    """Return a tzinfo for an IANA name.
+
+    Android/Termux often has no system zoneinfo database. If the requested
+    zone and UTC are both missing, fall back to datetime.timezone.utc so a
+    scan does not crash with ZoneInfoNotFoundError.
+    """
+    candidates: list[str] = []
+    requested = (name or "UTC").strip() or "UTC"
+    for candidate in (requested, "UTC", "Etc/UTC"):
+        if candidate not in candidates:
+            candidates.append(candidate)
+    for candidate in candidates:
+        try:
+            return ZoneInfo(candidate)
+        except (ZoneInfoNotFoundError, ValueError, OSError, KeyError):
+            continue
+    return timezone.utc
 
 
 def now_iso(tz_name: str) -> str:

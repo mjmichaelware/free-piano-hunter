@@ -10,7 +10,10 @@ COPY pyproject.toml README.md LICENSE ./
 COPY src ./src
 COPY config.example.toml ./
 
-RUN pip install --no-cache-dir .
+# gcp extras are required for Cloud Storage / Firestore state on Cloud Run Jobs.
+RUN pip install --no-cache-dir ".[gcp]" \
+    && mkdir -p /config /data \
+    && cp config.example.toml /config/config.toml
 
 VOLUME ["/config", "/data"]
 ENTRYPOINT ["free-piano-hunter"]

@@ -31,4 +31,4 @@ If a source blocks plain HTTP, the scanner reports the source as unavailable.
 
 ## Dependencies
 
-Runtime dependencies are intentionally small (`beautifulsoup4`, and `tomli` on Python 3.10). Optional Google extras are installed only when you ask for them.
+Runtime dependencies are intentionally small (`beautifulsoup4`, `tzdata`, and `tomli` on Python 3.10). Optional Google extras are installed only when you ask for them.
