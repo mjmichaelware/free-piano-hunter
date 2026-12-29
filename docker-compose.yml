@@ -1,0 +1,24 @@
+services:
+  hunter:
+    build: .
+    image: free-piano-hunter:local
+    volumes:
+      - ./config.toml:/config/config.toml:ro
+      - ./data:/data
+    environment:
+      FPH_CONFIG: /config/config.toml
+      FPH_DATA_DIR: /data
+    command: ["scan", "--craigslist-only"]
+
+  scheduler:
+    profiles: ["schedule"]
+    build: .
+    image: free-piano-hunter:local
+    volumes:
+      - ./config.toml:/config/config.toml:ro
+      - ./data:/data
+    environment:
+      FPH_CONFIG: /config/config.toml
+      FPH_DATA_DIR: /data
+    command: ["schedule"]
+    restart: unless-stopped

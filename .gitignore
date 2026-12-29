@@ -1,0 +1,38 @@
+# Local configuration and secrets
+config.toml
+.env
+.env.*
+!.env.example
+service-account.json
+credentials.json
+*-credentials.json
+
+# Runtime data (repo root only; package data lives in src/free_piano_hunter/data)
+/data/
+*.db
+seen.json
+candidates.json
+near_misses.json
+photos/
+.run.lock
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+dist/
+build/
+.pytest_cache/
+.coverage
+htmlcov/
+.mypy_cache/
+.ruff_cache/
+
+# Editors and OS
+.idea/
+.vscode/
+*.swp
+.DS_Store

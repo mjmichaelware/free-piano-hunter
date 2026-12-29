@@ -1,0 +1,10 @@
+[Unit]
+Description=Run Free Piano Hunter every 30 minutes during the day
+
+[Timer]
+OnCalendar=*-*-* 08..21:00/30
+Persistent=true
+RandomizedDelaySec=60
+
+[Install]
+WantedBy=timers.target

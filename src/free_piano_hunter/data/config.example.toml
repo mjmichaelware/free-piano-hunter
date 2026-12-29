@@ -1,0 +1,126 @@
+# Free Piano Hunter local configuration.
+# Copy to config.toml (gitignored) and fill in your own location.
+# Environment variables override these values. See docs/CONFIGURATION.md.
+
+[location]
+# Replace YOUR_ZIP with your postal code. Do not commit a real ZIP in a public fork
+# unless you intend to publish it.
+zip = "YOUR_ZIP"
+# Optional. If both are 0.0 and geocode_zip is true, the scanner looks up a ZIP centroid.
+lat = 0.0
+lon = 0.0
+radius_miles = 5.0
+timezone = "UTC"
+# Optional Craigslist site slug, for example "chicago" or "sfbay".
+# Leave blank to accept the market Craigslist returns for your ZIP.
+craigslist_site = ""
+# Optional Facebook Marketplace city slug, used only if sources.facebook is true.
+facebook_marketplace_city = ""
+geocode_zip = true
+
+[search]
+terms = [
+  "piano", "keyboard", "digital piano", "electric piano", "electronic piano",
+  "electronic keyboard", "digital keyboard", "electric keyboard",
+  "yamaha", "casio", "roland", "korg", "kawai", "clavinova", "privia",
+  "alesis", "donner", "88 key", "88-key", "full size keys",
+  "weighted", "hammer action", "graded hammer", "GHA", "progressive hammer",
+  "synth", "synthesizer", "midi",
+]
+free_only = true
+include_possible = true
+wider_radius_miles = 50.0
+
+[sources]
+craigslist = true
+# KSL and Facebook often block plain HTTP or require login. They stay off unless
+# you enable them. The scanner reports when they are unavailable. It never
+# bypasses captchas, logs in, or scrapes credentials.
+ksl = false
+facebook = false
+# Optional path to a JSON file of listings you collected yourself.
+json_file = ""
+# Optional directory of forwarded saved-search alert emails (.eml, .txt, .html).
+email_dir = ""
+craigslist_fetch_details = true
+rate_limit_seconds = 1.15
+
+[classify]
+# Built-in scoring and the model lookup table run unattended.
+# LLM classification is optional and off by default.
+llm_enabled = false
+# openai | openai-compatible | gemini | xai | ollama
+llm_provider = "openai"
+llm_model = ""
+llm_base_url = ""
+alert_on = ["match"]
+
+[schedule]
+day_start_hour = 8
+day_end_hour = 21
+day_interval_minutes = 30
+night_hours = [0, 3, 6]
+
+[storage]
+# Empty means ./data next to this file, or the XDG data directory.
+data_dir = ""
+sqlite_path = ""
+
+[alerts.ntfy]
+enabled = false
+server = "https://ntfy.sh"
+topic = ""
+token = ""
+priority = "high"
+
+[alerts.pushover]
+enabled = false
+token = ""
+user = ""
+
+[alerts.telegram]
+enabled = false
+bot_token = ""
+chat_id = ""
+
+[alerts.discord]
+enabled = false
+webhook_url = ""
+
+[alerts.slack]
+enabled = false
+webhook_url = ""
+
+[alerts.webhook]
+enabled = false
+url = ""
+
+[alerts.smtp]
+enabled = false
+host = ""
+port = 587
+user = ""
+password = ""
+from_addr = ""
+to_addr = ""
+starttls = true
+
+[alerts.termux]
+enabled = false
+
+[github]
+issues_enabled = false
+repo = ""
+token = ""
+
+[google]
+credentials_file = ""
+sheets_enabled = false
+sheets_id = ""
+drive_enabled = false
+drive_folder_id = ""
+gcs_enabled = false
+gcs_bucket = ""
+gcs_object = "free-piano-hunter/hunter.db"
+firestore_enabled = false
+firestore_collection = "free_piano_hunter"
