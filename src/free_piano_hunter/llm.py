@@ -38,7 +38,7 @@ def _openai_chat(http: HTTP, base_url: str, api_key: str, model: str, user: str)
 
 
 def _gemini(http: HTTP, api_key: str, model: str, user: str) -> str:
-    model = model or "gemini-2.0-flash"
+    model = model or "gemini-3.8-flash"
     url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={api_key}"
     payload = {
         "contents": [{"parts": [{"text": SYSTEM + "\n\n" + user}]}],
@@ -87,15 +87,15 @@ def classify_with_llm(http: HTTP, cfg: AppConfig, item: dict[str, Any], baseline
                 raise HunterError("GEMINI_API_KEY is not set")
             raw = _gemini(http, key, model, user)
         elif provider == "ollama":
-            raw = _openai_chat(http, base or "http://127.0.0.1:11434/v1", key, model or "llama3.1", user)
+            raw = _openai_chat(http, base or "http://127.0.0.1:11434/v1", key, model or "llama3.2", user)
         elif provider == "xai":
             if not key:
                 raise HunterError("XAI_API_KEY is not set")
-            raw = _openai_chat(http, base or "https://api.x.ai/v1", key, model or "grok-2-latest", user)
+            raw = _openai_chat(http, base or "https://api.x.ai/v1", key, model or "grok-4.7", user)
         else:
             if provider != "ollama" and not key:
                 raise HunterError("OPENAI_API_KEY or FPH_LLM_API_KEY is not set")
-            raw = _openai_chat(http, base or "https://api.openai.com/v1", key, model or "gpt-4o-mini", user)
+            raw = _openai_chat(http, base or "https://api.openai.com/v1", key, model or "gpt-6-luna", user)
         parsed = _parse_json_blob(raw)
         status = str(parsed.get("status") or baseline.status)
         if status not in {"match", "possible", "rejected", "near_miss"}:

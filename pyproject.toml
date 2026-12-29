@@ -26,6 +26,7 @@ classifiers = [
 dependencies = [
   "beautifulsoup4>=4.12",
   "tomli>=2.0; python_version < '3.11'",
+  "tzdata>=2024.1",
 ]
 
 [project.optional-dependencies]

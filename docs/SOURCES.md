@@ -41,8 +41,9 @@ Set `location.facebook_marketplace_city` to your Marketplace city slug if you en
 ## JSON file
 
 ```sh
-free-piano-hunter scan --craigslist-only
-# or set sources.json_file = "examples/listings.json"
+.venv/bin/free-piano-hunter scan --craigslist-only
+# or set sources.json_file = "examples/listings.json" in config.toml, then:
+.venv/bin/free-piano-hunter scan
 ```
 
 Each object needs a `title`. Useful fields: `id`, `source`, `description`, `price`, `url`, `lat`, `lon`, `image_urls`.

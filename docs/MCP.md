@@ -1,7 +1,7 @@
 # MCP server
 
 ```sh
-free-piano-hunter mcp
+.venv/bin/free-piano-hunter mcp
 ```
 
 The server speaks MCP over stdio (JSON-RPC, newline-delimited). Tools:

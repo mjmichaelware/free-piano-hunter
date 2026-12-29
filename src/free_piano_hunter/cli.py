@@ -13,8 +13,10 @@ from free_piano_hunter.classify import classify_listing
 from free_piano_hunter.config import example_config_text, load_config
 from free_piano_hunter.errors import ConfigError, HunterError
 from free_piano_hunter.mcp_server import serve
+from free_piano_hunter.privacy import public_log_enabled, public_scan_result, redact_text
 from free_piano_hunter.scan import run_scan
 from free_piano_hunter.schedule import run_forever
+from free_piano_hunter.statecrypt import decrypt_state, encrypt_state
 from free_piano_hunter.store import Store
 from free_piano_hunter.timeutil import now_iso
 
@@ -56,12 +58,33 @@ def cmd_scan(args: argparse.Namespace) -> int:
             strict=args.strict,
             dry_run=args.dry_run,
         )
-    _print(result)
+    public = public_log_enabled(getattr(args, "public_log", False))
+    _print(public_scan_result(result, cfg) if public else result)
     for name in result.get("failed_sources") or []:
-        print("SOURCE FAILURE [" + name + "]: " + " | ".join(result["sources"][name].get("errors") or []), file=sys.stderr)
+        message = "SOURCE FAILURE [" + name + "]: " + " | ".join(result["sources"][name].get("errors") or [])
+        print(redact_text(message, cfg=cfg) if public else message, file=sys.stderr)
     for name in result.get("unavailable_sources") or []:
-        print("SOURCE UNAVAILABLE [" + name + "]: " + " | ".join(result["sources"][name].get("errors") or []), file=sys.stderr)
+        message = "SOURCE UNAVAILABLE [" + name + "]: " + " | ".join(result["sources"][name].get("errors") or [])
+        print(redact_text(message, cfg=cfg) if public else message, file=sys.stderr)
     return code
+
+
+def cmd_state_encrypt(args: argparse.Namespace) -> int:
+    cfg = load_config(args.config, require_location=False)
+    encrypt_state(cfg.sqlite_path)
+    print(json.dumps({"encrypted": True}))
+    return 0
+
+
+def cmd_state_decrypt(args: argparse.Namespace) -> int:
+    cfg = load_config(args.config, require_location=False)
+    enc_path = cfg.sqlite_path.with_name("hunter.db.enc")
+    if not enc_path.exists():
+        print(json.dumps({"decrypted": False, "reason": "missing"}))
+        return 0
+    decrypt_state(enc_path, cfg.sqlite_path)
+    print(json.dumps({"decrypted": True}))
+    return 0
 
 
 def cmd_list(args: argparse.Namespace) -> int:
@@ -148,7 +171,14 @@ def build_parser() -> argparse.ArgumentParser:
     scan.add_argument("--craigslist-only", action="store_true")
     scan.add_argument("--strict", action="store_true", help="Exit 3 if optional sources fail or are unavailable")
     scan.add_argument("--dry-run", action="store_true", help="Do not write SQLite, alerts, or exports")
+    scan.add_argument("--public-log", action="store_true", help="Redact ZIP, coordinates, and alert topics from stdout")
     scan.set_defaults(func=cmd_scan)
+
+    seal = sub.add_parser("state-encrypt", help="Encrypt the SQLite listing history for private cache storage")
+    seal.set_defaults(func=cmd_state_encrypt)
+
+    unseal = sub.add_parser("state-decrypt", help="Decrypt cached listing history if hunter.db.enc is present")
+    unseal.set_defaults(func=cmd_state_decrypt)
 
     listing = sub.add_parser("list", help="List stored listings")
     listing.add_argument("--status", choices=["match", "possible", "rejected", "near_miss"])
@@ -190,10 +220,12 @@ def main(argv: list[str] | None = None) -> int:
     try:
         return args.func(args)
     except ConfigError as exc:
-        print(f"CONFIG ERROR: {exc}", file=sys.stderr)
+        message = f"CONFIG ERROR: {exc}"
+        print(redact_text(message) if public_log_enabled() else message, file=sys.stderr)
         return 1
     except HunterError as exc:
-        print(f"ERROR: {exc}", file=sys.stderr)
+        message = f"ERROR: {exc}"
+        print(redact_text(message) if public_log_enabled() else message, file=sys.stderr)
         return 1
     except BrokenPipeError:
         return 0

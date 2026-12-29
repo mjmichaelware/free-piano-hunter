@@ -29,7 +29,39 @@ crontab -e
 0 0,3,6 * * * cd "$HOME/free-piano-hunter" && .venv/bin/free-piano-hunter scan --craigslist-only >> data/scan.log 2>&1
 ```
 
-Use the timezone of the machine, or set `TZ=` in the crontab to match `location.timezone`.
+Use the timezone of the machine, or set `TZ=` in the crontab to match `location.timezone`. Create `data/` first (`mkdir -p data`) so the log redirect succeeds. `$HOME` in a crontab is expanded by cron on most systems; if it is not, replace it with the absolute project path.
+
+## Termux on Android
+
+Termux does not start cron for you, and Android will freeze Termux when the screen turns off unless a wake lock is held.
+
+```sh
+pkg update && pkg install -y cronie termux-api
+termux-wake-lock
+crond
+export EDITOR=nano
+crontab -e
+```
+
+Use absolute paths. `$HOME` on Termux is `/data/data/com.termux/files/home`:
+
+```cron
+# Daytime: every 30 minutes, 08:00-21:30
+*/30 8-21 * * * /data/data/com.termux/files/home/free-piano-hunter/.venv/bin/free-piano-hunter --config /data/data/com.termux/files/home/free-piano-hunter/config.toml scan --craigslist-only >> /data/data/com.termux/files/home/free-piano-hunter/data/scan.log 2>&1
+# Night: 00:00, 03:00, 06:00
+0 0,3,6 * * * /data/data/com.termux/files/home/free-piano-hunter/.venv/bin/free-piano-hunter --config /data/data/com.termux/files/home/free-piano-hunter/config.toml scan --craigslist-only >> /data/data/com.termux/files/home/free-piano-hunter/data/scan.log 2>&1
+```
+
+Keep the Termux notification / wake lock enabled, and disable battery optimization for Termux in Android settings. If you close Termux, Android may kill `crond`. After a reboot, open Termux and run `termux-wake-lock` and `crond` again. Optional: install Termux:Boot and put those two commands in `~/.termux/boot/start-fph.sh`.
+
+`crond` must be running (`ps aux | grep crond`) or crontab entries never fire. Release the wake lock later with `termux-wake-unlock` if you stop scanning.
+
+The built-in loop also works in a Termux session that stays open:
+
+```sh
+termux-wake-lock
+.venv/bin/free-piano-hunter schedule
+```
 
 ## systemd timer
 
@@ -41,11 +73,16 @@ sudo systemctl daemon-reload
 sudo systemctl enable --now free-piano-hunter.timer free-piano-hunter-night.timer
 ```
 
-Edit `User=` and paths in the unit files first. User-level units can live in `~/.config/systemd/user/`.
+Edit `User=` and paths in the unit files first. The committed service uses `User=piano` and `/opt/free-piano-hunter`. User-level units can live in `~/.config/systemd/user/`.
 
 ## Docker
 
+Create a local config before the first container run:
+
 ```sh
+cp config.example.toml config.toml
+# edit config.toml and replace YOUR_ZIP
+mkdir -p data
 docker compose build
 docker compose run --rm hunter scan --craigslist-only
 ```
@@ -56,14 +93,47 @@ docker compose run --rm hunter scan --craigslist-only
 docker compose --profile schedule up -d
 ```
 
+The image installs the `gcp` extra so Cloud Storage state works if you later point the same image at Cloud Run.
+
 ## GitHub Actions
 
-`.github/workflows/scan.yml` is **disabled by default**. It only runs when started manually (`workflow_dispatch`). To enable a schedule, uncomment the `schedule:` block and add repository secrets:
+`.github/workflows/scan.yml` is **disabled by default**. It only runs when started manually (`workflow_dispatch`) until you uncomment the `schedule:` block. GitHub Actions can be the always-on host if the phone is not a reliable cron machine.
 
-- `FPH_ZIP`, `FPH_LAT`, `FPH_LON`, `FPH_RADIUS_MILES`, `FPH_TIMEZONE`
-- Optional alert secrets such as `FPH_NTFY_TOPIC`
+Do not put a real ZIP, coordinates, or ntfy topic in the workflow file. Store them as repository secrets. The scan step sets `FPH_PUBLIC_LOG=1`, so public Actions logs omit your ZIP, coordinates, and ntfy topic.
 
-Do not put a real ZIP in the workflow file.
+Seen listings are encrypted with `FPH_STATE_KEY` and saved as `data/hunter.db.enc` in the Actions cache. The cache key is `fph-hunter-db-<run id>` and does not include location. Do not publish `data/` as an artifact.
+
+### Enable from the GitHub website on a phone
+
+You can do this in the phone browser. If **Settings** is missing, switch the browser to desktop mode.
+
+1. Open `https://github.com/mjmichaelware/free-piano-hunter` and sign in. Use your fork if you cloned the project.
+2. Open **Settings → Secrets and variables → Actions → New repository secret**.
+3. Add each secret below. Type the value in the form; do not paste secrets into the workflow file or a public issue.
+   - `FPH_ZIP` — your postal code
+   - `FPH_LAT` and `FPH_LON` — optional coordinates; use `0.0` if the scanner should look up the ZIP
+   - `FPH_RADIUS_MILES` — for example `5`
+   - `FPH_TIMEZONE` — for example `America/Denver`
+   - `FPH_NTFY_TOPIC` — your private ntfy topic
+   - `FPH_STATE_KEY` — a long random passphrase used only to encrypt listing history
+4. Open **Actions**. If GitHub asks to enable workflows, enable them.
+5. Open **Scan classifieds → Run workflow** once to confirm a manual run succeeds.
+6. To turn on the timer, open `.github/workflows/scan.yml`, tap the pencil, uncomment the `schedule:` block, and commit to `main`. Leave that block commented until you want scheduled scans.
+
+GitHub may delay scheduled runs on a public repository. If the schedule stops after a long quiet period, run the workflow manually once from the Actions tab.
+
+Optional computer commands for the same secrets:
+
+```sh
+gh auth login
+gh secret set FPH_ZIP
+gh secret set FPH_LAT
+gh secret set FPH_LON
+gh secret set FPH_RADIUS_MILES
+gh secret set FPH_TIMEZONE
+gh secret set FPH_NTFY_TOPIC
+gh secret set FPH_STATE_KEY
+```
 
 ## Google Cloud
 

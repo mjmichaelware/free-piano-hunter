@@ -21,7 +21,7 @@ def _credentials(cfg: AppConfig):
     try:
         from google.oauth2 import service_account
     except ImportError as exc:
-        raise HunterError("Install optional extras: pip install 'free-piano-hunter[google]'") from exc
+        raise HunterError("Install optional extras: pip install -e '.[google]'") from exc
     scopes = [
         "https://www.googleapis.com/auth/spreadsheets",
         "https://www.googleapis.com/auth/drive.file",
@@ -36,7 +36,7 @@ def append_sheet(cfg: AppConfig, items: list[dict[str, Any]]) -> str:
     try:
         from googleapiclient.discovery import build
     except ImportError as exc:
-        raise HunterError("Install optional extras: pip install 'free-piano-hunter[google]'") from exc
+        raise HunterError("Install optional extras: pip install -e '.[google]'") from exc
     creds = _credentials(cfg)
     service = build("sheets", "v4", credentials=creds, cache_discovery=False)
     values = []
@@ -72,7 +72,7 @@ def upload_drive(cfg: AppConfig, path: Path) -> str:
         from googleapiclient.discovery import build
         from googleapiclient.http import MediaFileUpload
     except ImportError as exc:
-        raise HunterError("Install optional extras: pip install 'free-piano-hunter[google]'") from exc
+        raise HunterError("Install optional extras: pip install -e '.[google]'") from exc
     creds = _credentials(cfg)
     service = build("drive", "v3", credentials=creds, cache_discovery=False)
     metadata: dict[str, Any] = {"name": path.name}
@@ -91,7 +91,7 @@ def gcs_download_state(cfg: AppConfig, dest: Path) -> str:
     try:
         from google.cloud import storage
     except ImportError as exc:
-        raise HunterError("Install optional extras: pip install 'free-piano-hunter[gcp]'") from exc
+        raise HunterError("Install optional extras: pip install -e '.[gcp]'") from exc
     client = storage.Client()
     bucket = client.bucket(google["gcs_bucket"])
     blob = bucket.blob(google.get("gcs_object") or "free-piano-hunter/hunter.db")
@@ -109,7 +109,7 @@ def gcs_upload_state(cfg: AppConfig, src: Path) -> str:
     try:
         from google.cloud import storage
     except ImportError as exc:
-        raise HunterError("Install optional extras: pip install 'free-piano-hunter[gcp]'") from exc
+        raise HunterError("Install optional extras: pip install -e '.[gcp]'") from exc
     client = storage.Client()
     bucket = client.bucket(google["gcs_bucket"])
     blob = bucket.blob(google.get("gcs_object") or "free-piano-hunter/hunter.db")
@@ -124,7 +124,7 @@ def firestore_write_run(cfg: AppConfig, summary: dict[str, Any]) -> str:
     try:
         from google.cloud import firestore
     except ImportError as exc:
-        raise HunterError("Install optional extras: pip install 'free-piano-hunter[gcp]'") from exc
+        raise HunterError("Install optional extras: pip install -e '.[gcp]'") from exc
     client = firestore.Client()
     collection = google.get("firestore_collection") or "free_piano_hunter"
     client.collection(collection).document("last_run").set(json.loads(json.dumps(summary, default=str)))

@@ -13,8 +13,8 @@ Environment variables override file values. Secrets belong in the environment or
 
 ```sh
 ./install.sh
-# or
-free-piano-hunter init
+# or, after install:
+.venv/bin/free-piano-hunter init
 ```
 
 Then edit `config.toml`. The committed `config.example.toml` uses `YOUR_ZIP` and `0.0` coordinates.
@@ -60,7 +60,7 @@ Built-in scoring always runs. To enable an LLM second opinion:
 [classify]
 llm_enabled = true
 llm_provider = "openai"   # openai, openai-compatible, gemini, xai, ollama
-llm_model = "gpt-4o-mini"
+llm_model = "gpt-6-luna"
 llm_base_url = ""         # required for a custom OpenAI-compatible server
 alert_on = ["match"]
 ```

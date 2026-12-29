@@ -5,11 +5,26 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")" && pwd)"
 cd "$ROOT"
 
-PYTHON="${PYTHON:-python3}"
+if [ -n "${PYTHON:-}" ]; then
+  :
+elif command -v python3 >/dev/null 2>&1; then
+  PYTHON=python3
+elif command -v python >/dev/null 2>&1; then
+  PYTHON=python
+else
+  echo "Python 3 is required. On Termux: pkg install python" >&2
+  exit 1
+fi
+
 if ! command -v "$PYTHON" >/dev/null 2>&1; then
   echo "Python 3 is required. On Termux: pkg install python" >&2
   exit 1
 fi
+
+"$PYTHON" -c 'import sys; raise SystemExit(0 if sys.version_info >= (3, 10) else 1)' || {
+  echo "Python 3.10 or newer is required." >&2
+  exit 1
+}
 
 "$PYTHON" -m venv .venv
 # shellcheck disable=SC1091

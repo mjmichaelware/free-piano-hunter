@@ -1,5 +1,7 @@
 # Free Piano Hunter
 
+![Banner for Free Piano Hunter: a digital piano at dusk with a location pin and alert bell, captioned open-source and community-driven](docs/assets/banner.jpg)
+
 [![CI](https://github.com/mjmichaelware/free-piano-hunter/actions/workflows/ci.yml/badge.svg)](https://github.com/mjmichaelware/free-piano-hunter/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/downloads/)
@@ -34,6 +36,8 @@ nano config.toml   # set location.zip, and lat/lon if you know them
 .venv/bin/free-piano-hunter scan --craigslist-only
 ```
 
+If `nano` is not installed: `sudo apt-get install -y nano` (Debian/Ubuntu) or use another editor.
+
 ### macOS
 
 ```sh
@@ -46,8 +50,10 @@ open -e config.toml   # set location.zip
 
 ### Termux on Android
 
+Termux does not ship Python or nano. Install those first. `install.sh` uses `python3` when it exists and falls back to `python`.
+
 ```sh
-pkg update && pkg install -y python git
+pkg update && pkg install -y python git nano
 git clone https://github.com/mjmichaelware/free-piano-hunter.git
 cd free-piano-hunter
 ./install.sh
@@ -55,7 +61,7 @@ nano config.toml
 .venv/bin/free-piano-hunter scan --craigslist-only
 ```
 
-Enable Termux notifications in `config.toml` (`[alerts.termux] enabled = true`) after installing the Termux:API app.
+The package depends on `tzdata` so IANA zones such as `America/Denver` work on Termux with Python 3.13. Enable Termux notifications in `config.toml` (`[alerts.termux] enabled = true`) after installing the Termux:API app and `pkg install termux-api`. For repeating scans on the phone, see the Termux section in [docs/SCHEDULING.md](docs/SCHEDULING.md): start `crond` and keep Termux awake with `termux-wake-lock`. If the phone should not stay awake, use GitHub Actions as the always-on host and enable the schedule from the GitHub website as described in that same document. The schedule stays off until you uncomment it.
 
 ### Remote Linux server over SSH
 
@@ -67,6 +73,8 @@ cd free-piano-hunter
 nano config.toml
 .venv/bin/free-piano-hunter scan --craigslist-only
 ```
+
+If the server has no `nano`, install it or edit `config.toml` with `vi`.
 
 `install.sh` creates `.venv`, installs the package, copies `config.example.toml` to `config.toml` if needed, and creates `data/`.
 
@@ -195,6 +203,8 @@ python3 -m venv .venv
 .venv/bin/pip install -e ".[dev]"
 .venv/bin/pytest
 ```
+
+On Termux, use `python -m venv .venv` if `python3` is not on `PATH`.
 
 Tests use fixtures and never hit the network.
 
