@@ -1,0 +1,39 @@
+# Scheduled scans are DISABLED by default.
+# This workflow runs only when started manually from the Actions tab.
+# To enable a schedule, uncomment the `schedule:` block below and add
+# repository secrets for location and any alert channels.
+name: Scan classifieds
+
+on:
+  workflow_dispatch:
+  # schedule:
+  #   # Every 30 minutes during 08:00-21:30 UTC. Adjust for your timezone.
+  #   - cron: "*/30 8-21 * * *"
+  #   # A few times at night.
+  #   - cron: "0 0,3,6 * * *"
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: pip install -e .
+      - name: Scan
+        env:
+          FPH_ZIP: ${{ secrets.FPH_ZIP }}
+          FPH_LAT: ${{ secrets.FPH_LAT }}
+          FPH_LON: ${{ secrets.FPH_LON }}
+          FPH_RADIUS_MILES: ${{ secrets.FPH_RADIUS_MILES }}
+          FPH_TIMEZONE: ${{ secrets.FPH_TIMEZONE }}
+          FPH_NTFY_TOPIC: ${{ secrets.FPH_NTFY_TOPIC }}
+          FPH_DATA_DIR: ${{ github.workspace }}/data
+        run: |
+          if [ -z "${FPH_ZIP}" ]; then
+            echo "Set the FPH_ZIP secret before running a scan."
+            exit 1
+          fi
+          free-piano-hunter scan --craigslist-only

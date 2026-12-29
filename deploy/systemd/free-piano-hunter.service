@@ -1,0 +1,12 @@
+[Unit]
+Description=Free Piano Hunter classifieds scan
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=piano
+WorkingDirectory=/opt/free-piano-hunter
+Environment=FPH_CONFIG=/opt/free-piano-hunter/config.toml
+ExecStart=/opt/free-piano-hunter/.venv/bin/free-piano-hunter scan --craigslist-only
+Nice=10

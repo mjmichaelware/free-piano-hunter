@@ -1,0 +1,21 @@
+{
+  "listings": [
+    {
+      "source": "json",
+      "id": "example-p125",
+      "title": "Yamaha P-125 digital piano",
+      "description": "88 keys, graded hammer GHS, free if you haul it.",
+      "price": 0,
+      "url": "https://example.com/listings/p125",
+      "image_urls": ["https://example.com/photos/p125.jpg"]
+    },
+    {
+      "source": "json",
+      "id": "example-upright",
+      "title": "Free upright piano",
+      "description": "Acoustic console piano, needs tuning.",
+      "price": 0,
+      "url": "https://example.com/listings/upright"
+    }
+  ]
+}
