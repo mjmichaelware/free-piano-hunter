@@ -19,6 +19,8 @@ This repository is public. Never commit:
 
 Use environment variables, GitHub Actions secrets, or a cloud secret manager.
 
+GitHub Actions scan logs are public on this repository. The scheduled workflow redacts ZIP, coordinates, and the ntfy topic, and it stores listing history as encrypted `hunter.db.enc` rather than a public artifact.
+
 ## Access policy
 
 Free Piano Hunter is a read-only classifieds monitor. It must not:

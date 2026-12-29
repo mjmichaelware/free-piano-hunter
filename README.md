@@ -61,7 +61,7 @@ nano config.toml
 .venv/bin/free-piano-hunter scan --craigslist-only
 ```
 
-The package depends on `tzdata` so IANA zones such as `America/Denver` work on Termux with Python 3.13. Enable Termux notifications in `config.toml` (`[alerts.termux] enabled = true`) after installing the Termux:API app and `pkg install termux-api`. For repeating scans, see the Termux section in [docs/SCHEDULING.md](docs/SCHEDULING.md): start `crond` and keep Termux awake with `termux-wake-lock`.
+The package depends on `tzdata` so IANA zones such as `America/Denver` work on Termux with Python 3.13. Enable Termux notifications in `config.toml` (`[alerts.termux] enabled = true`) after installing the Termux:API app and `pkg install termux-api`. For repeating scans on the phone, see the Termux section in [docs/SCHEDULING.md](docs/SCHEDULING.md): start `crond` and keep Termux awake with `termux-wake-lock`. If the phone should not stay awake, use GitHub Actions as the always-on host and enable the schedule from the GitHub website as described in that same document. The schedule stays off until you uncomment it.
 
 ### Remote Linux server over SSH
 

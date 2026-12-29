@@ -1,12 +1,11 @@
 # Scheduled scans are DISABLED by default.
 # This workflow runs only when started manually from the Actions tab.
-# To enable a schedule, uncomment the `schedule:` block below and add
-# repository secrets for location and any alert channels.
+# To enable a schedule from a phone, follow docs/SCHEDULING.md.
+# Keep the schedule commented out until you intentionally turn it on.
 #
-# Listing history is restored from the GitHub Actions cache so the same
-# listing is not re-alerted on every run. The cache key does not include
-# ZIP, coordinates, or other location secrets. Do not upload data/ as a
-# public artifact: candidates.json contains the search center.
+# Seen listings are stored as encrypted hunter.db.enc in the Actions cache.
+# The cache key does not include ZIP, coordinates, or the ntfy topic.
+# Do not upload data/ as a public artifact.
 name: Scan classifieds
 
 on:
@@ -27,21 +26,34 @@ permissions:
 jobs:
   scan:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Restore listing history
+      - name: Restore encrypted listing history
         id: restore-state
         uses: actions/cache/restore@v6
         with:
-          path: data/hunter.db
+          path: data/hunter.db.enc
           key: fph-hunter-db-${{ github.run_id }}
           restore-keys: |
             fph-hunter-db-
       - name: Install
         run: pip install -e .
+      - name: Decrypt listing history
+        env:
+          FPH_STATE_KEY: ${{ secrets.FPH_STATE_KEY }}
+          FPH_DATA_DIR: ${{ github.workspace }}/data
+          FPH_PUBLIC_LOG: "1"
+        run: |
+          if [ -z "${FPH_STATE_KEY}" ]; then
+            echo "Set the FPH_STATE_KEY secret before running a scan."
+            exit 1
+          fi
+          mkdir -p "${FPH_DATA_DIR}"
+          free-piano-hunter state-decrypt
       - name: Scan
         env:
           FPH_ZIP: ${{ secrets.FPH_ZIP }}
@@ -50,17 +62,29 @@ jobs:
           FPH_RADIUS_MILES: ${{ secrets.FPH_RADIUS_MILES }}
           FPH_TIMEZONE: ${{ secrets.FPH_TIMEZONE }}
           FPH_NTFY_TOPIC: ${{ secrets.FPH_NTFY_TOPIC }}
+          FPH_STATE_KEY: ${{ secrets.FPH_STATE_KEY }}
           FPH_DATA_DIR: ${{ github.workspace }}/data
+          FPH_PUBLIC_LOG: "1"
         run: |
           if [ -z "${FPH_ZIP}" ]; then
             echo "Set the FPH_ZIP secret before running a scan."
             exit 1
           fi
           mkdir -p "${FPH_DATA_DIR}"
-          free-piano-hunter scan --craigslist-only
-      - name: Save listing history
+          free-piano-hunter scan --craigslist-only --public-log
+      - name: Encrypt listing history
         if: always() && hashFiles('data/hunter.db') != ''
+        env:
+          FPH_STATE_KEY: ${{ secrets.FPH_STATE_KEY }}
+          FPH_DATA_DIR: ${{ github.workspace }}/data
+          FPH_PUBLIC_LOG: "1"
+        run: |
+          free-piano-hunter state-encrypt
+          rm -f data/hunter.db data/candidates.json data/near_misses.json
+          rm -rf data/photos
+      - name: Save encrypted listing history
+        if: always() && hashFiles('data/hunter.db.enc') != ''
         uses: actions/cache/save@v6
         with:
-          path: data/hunter.db
+          path: data/hunter.db.enc
           key: fph-hunter-db-${{ github.run_id }}

@@ -97,7 +97,32 @@ The image installs the `gcp` extra so Cloud Storage state works if you later poi
 
 ## GitHub Actions
 
-`.github/workflows/scan.yml` is **disabled by default**. It only runs when started manually (`workflow_dispatch`). To enable a schedule, uncomment the `schedule:` block and add repository secrets:
+`.github/workflows/scan.yml` is **disabled by default**. It only runs when started manually (`workflow_dispatch`) until you uncomment the `schedule:` block. GitHub Actions can be the always-on host if the phone is not a reliable cron machine.
+
+Do not put a real ZIP, coordinates, or ntfy topic in the workflow file. Store them as repository secrets. The scan step sets `FPH_PUBLIC_LOG=1`, so public Actions logs omit your ZIP, coordinates, and ntfy topic.
+
+Seen listings are encrypted with `FPH_STATE_KEY` and saved as `data/hunter.db.enc` in the Actions cache. The cache key is `fph-hunter-db-<run id>` and does not include location. Do not publish `data/` as an artifact.
+
+### Enable from the GitHub website on a phone
+
+You can do this in the phone browser. If **Settings** is missing, switch the browser to desktop mode.
+
+1. Open `https://github.com/mjmichaelware/free-piano-hunter` and sign in. Use your fork if you cloned the project.
+2. Open **Settings → Secrets and variables → Actions → New repository secret**.
+3. Add each secret below. Type the value in the form; do not paste secrets into the workflow file or a public issue.
+   - `FPH_ZIP` — your postal code
+   - `FPH_LAT` and `FPH_LON` — optional coordinates; use `0.0` if the scanner should look up the ZIP
+   - `FPH_RADIUS_MILES` — for example `5`
+   - `FPH_TIMEZONE` — for example `America/Denver`
+   - `FPH_NTFY_TOPIC` — your private ntfy topic
+   - `FPH_STATE_KEY` — a long random passphrase used only to encrypt listing history
+4. Open **Actions**. If GitHub asks to enable workflows, enable them.
+5. Open **Scan classifieds → Run workflow** once to confirm a manual run succeeds.
+6. To turn on the timer, open `.github/workflows/scan.yml`, tap the pencil, uncomment the `schedule:` block, and commit to `main`. Leave that block commented until you want scheduled scans.
+
+GitHub may delay scheduled runs on a public repository. If the schedule stops after a long quiet period, run the workflow manually once from the Actions tab.
+
+Optional computer commands for the same secrets:
 
 ```sh
 gh auth login
@@ -107,14 +132,8 @@ gh secret set FPH_LON
 gh secret set FPH_RADIUS_MILES
 gh secret set FPH_TIMEZONE
 gh secret set FPH_NTFY_TOPIC
+gh secret set FPH_STATE_KEY
 ```
-
-- `FPH_ZIP`, `FPH_LAT`, `FPH_LON`, `FPH_RADIUS_MILES`, `FPH_TIMEZONE`
-- Optional alert secrets such as `FPH_NTFY_TOPIC`
-
-Do not put a real ZIP in the workflow file.
-
-The workflow restores `data/hunter.db` from the GitHub Actions cache before the scan and saves it afterward. That keeps seen listings across ephemeral runners so the same ad is not re-alerted. The cache key does not contain location. Do not publish `data/` as an artifact.
 
 ## Google Cloud
 
