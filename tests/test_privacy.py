@@ -1,7 +1,7 @@
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-SKIP_DIRS = {".git", ".venv", "venv", "__pycache__", ".pytest_cache", "data"}
+SKIP_DIRS = {".git", ".venv", "venv", "__pycache__", ".pytest_cache", "data", ".gradle", "build", ".idea"}
 
 
 def forbidden_tokens() -> list[str]:

@@ -17,6 +17,7 @@ Keep listings that are:
 - 25–76 key boards and mini keys
 - Unweighted, synth-action, or semi-weighted boards
 - Accessories: bench, stand, cover, pedals, books, headphones, power supplies
+- Toy or children's keyboards
 - Catalog models that are known not to qualify (for example Yamaha PSR-E373, Casio CT-S1, Alesis Recital semi-weighted)
 
 ## Status values

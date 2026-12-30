@@ -28,11 +28,15 @@ Then edit `config.toml`. The committed `config.example.toml` uses `YOUR_ZIP` and
 | `location.radius_miles` | Keep listings at or inside this distance |
 | `location.timezone` | IANA name such as `America/Chicago` |
 | `location.craigslist_site` | Optional site slug (`chicago`, `sfbay`, …) |
+| `location.city_slug` | Default city slug for optional OfferUp, Trash Nothing, and Nextdoor sources |
+| `location.offerup_city` | OfferUp city slug, for example `your-city-st` |
+| `location.trashnothing_group` | Trash Nothing group slug, for example `your-city-freecycle` |
+| `location.nextdoor_city` | Nextdoor Marketplace city slug, for example `your-city--st` |
 | `location.geocode_zip` | If coordinates are `0.0`, look up a ZIP centroid at scan time |
 
 If a listing has no coordinates, it is kept with a location warning so you can still review it.
 
-Equivalent environment variables: `FPH_ZIP`, `FPH_LAT`, `FPH_LON`, `FPH_RADIUS_MILES`, `FPH_TIMEZONE`, `FPH_CRAIGSLIST_SITE`.
+Equivalent environment variables: `FPH_ZIP`, `FPH_LAT`, `FPH_LON`, `FPH_RADIUS_MILES`, `FPH_TIMEZONE`, `FPH_CRAIGSLIST_SITE`, `FPH_CITY_SLUG`, `FPH_OFFERUP_CITY`, `FPH_TRASHNOTHING_GROUP`, `FPH_NEXTDOOR_CITY`.
 
 ## Search
 
@@ -45,6 +49,9 @@ Equivalent environment variables: `FPH_ZIP`, `FPH_LAT`, `FPH_LON`, `FPH_RADIUS_M
 craigslist = true
 ksl = false
 facebook = false
+offerup = false
+trashnothing = false
+nextdoor = false
 json_file = ""
 email_dir = ""
 rate_limit_seconds = 1.15

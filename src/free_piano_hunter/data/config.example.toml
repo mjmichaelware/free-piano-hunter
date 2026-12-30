@@ -16,6 +16,14 @@ timezone = "UTC"
 craigslist_site = ""
 # Optional Facebook Marketplace city slug, used only if sources.facebook is true.
 facebook_marketplace_city = ""
+# City or group slugs for optional public HTML sources. Leave blank until you enable them.
+# OfferUp example shape: your-city-st
+# Nextdoor example shape: your-city--st
+# Trash Nothing example shape: your-city-freecycle
+city_slug = ""
+offerup_city = ""
+trashnothing_group = ""
+nextdoor_city = ""
 geocode_zip = true
 
 [search]
@@ -38,6 +46,10 @@ craigslist = true
 # bypasses captchas, logs in, or scrapes credentials.
 ksl = false
 facebook = false
+# Optional public HTML sources. Each needs a city or group slug in [location].
+offerup = false
+trashnothing = false
+nextdoor = false
 # Optional path to a JSON file of listings you collected yourself.
 json_file = ""
 # Optional directory of forwarded saved-search alert emails (.eml, .txt, .html).

@@ -20,6 +20,9 @@ from free_piano_hunter.sources.email_ingest import load_email_dir
 from free_piano_hunter.sources.facebook import check_facebook
 from free_piano_hunter.sources.jsonfile import load_json_listings
 from free_piano_hunter.sources.ksl import check_ksl
+from free_piano_hunter.sources.nextdoor import collect_nextdoor
+from free_piano_hunter.sources.offerup import collect_offerup
+from free_piano_hunter.sources.trashnothing import collect_trashnothing
 from free_piano_hunter.store import Store
 from free_piano_hunter.timeutil import now_iso
 
@@ -200,6 +203,30 @@ def run_scan(
         result["sources"]["ksl"] = {"status": "not_checked", "errors": [], "message": "Skipped by --craigslist-only."}
         result["sources"]["facebook"] = {"status": "not_checked", "errors": [], "message": "Skipped by --craigslist-only."}
 
+    public_html_sources = [
+        ("offerup", collect_offerup, "OfferUp is optional and off by default. Enable sources.offerup and set a city slug."),
+        ("trashnothing", collect_trashnothing, "Trash Nothing is optional and off by default. Enable sources.trashnothing and set a group slug."),
+        ("nextdoor", collect_nextdoor, "Nextdoor is optional and off by default. Enable sources.nextdoor and set a city slug."),
+    ]
+    html_collectors = []
+    if not craigslist_only:
+        for name, collector, disabled_message in public_html_sources:
+            if sources_cfg.get(name):
+                html_collectors.append((name, collector))
+            else:
+                result["sources"][name] = {
+                    "status": "not_checked",
+                    "errors": [],
+                    "message": disabled_message,
+                }
+    else:
+        for name, _collector, _message in public_html_sources:
+            result["sources"][name] = {
+                "status": "not_checked",
+                "errors": [],
+                "message": "Skipped by --craigslist-only.",
+            }
+
     for name, loader in extra_sources:
         try:
             rows = loader()
@@ -223,6 +250,47 @@ def run_scan(
             result["sources"][name] = {"status": "unavailable", "errors": [str(exc)]}
         except Exception as exc:
             result["sources"][name] = {"status": "failed", "errors": [str(exc)]}
+
+    for name, collector in html_collectors:
+        try:
+            found, status = collector(http, cfg)
+            unique_count = 0
+            for row in found.values():
+                unique_count += 1
+                potential = row.pop("_potential", True)
+                text = (row.get("title") or "") + " " + (row.get("description") or "")
+                if not potential or not RELEVANT.search(text):
+                    continue
+                dist = row.get("distance_miles")
+                if dist is not None and dist > radius:
+                    if include_wider and dist <= wider:
+                        pass
+                    else:
+                        continue
+                if dist is None:
+                    row["location_warning"] = "Exact distance unknown; open the listing to verify location."
+                if _already_seen(store, row, include_all):
+                    skipped += 1
+                    continue
+                classification = classify_listing(row, near_misses=near_misses)
+                classification = classify_with_llm(http, cfg, row, classification)
+                apply_classification(row, classification)
+                if classification.status == "rejected" and not include_all:
+                    result["rejected"].append(row)
+                elif dist is not None and dist > radius and include_wider and dist <= wider:
+                    result["outside_radius_candidates"].append(row)
+                else:
+                    result["candidates"].append(row)
+                if not dry_run:
+                    store.upsert_listing(row, started)
+            status["results"] = unique_count
+            result["sources"][name] = status
+        except Unavailable as exc:
+            result["sources"][name] = {"status": "unavailable", "errors": [str(exc)]}
+        except Exception as exc:
+            result["sources"][name] = {"status": "failed", "errors": [str(exc)]}
+
+    result["skipped_seen"] = skipped
 
     alert_on = set((cfg.section("classify").get("alert_on") or ["match"]))
     fresh = [c for c in result["candidates"] if c.get("status") in alert_on]

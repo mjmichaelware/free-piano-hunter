@@ -126,12 +126,25 @@ def _apply_env(data: dict[str, Any]) -> dict[str, Any]:
         loc["timezone"] = os.environ["FPH_TIMEZONE"].strip()
     if os.environ.get("FPH_CRAIGSLIST_SITE"):
         loc["craigslist_site"] = os.environ["FPH_CRAIGSLIST_SITE"].strip()
+    if os.environ.get("FPH_CITY_SLUG"):
+        loc["city_slug"] = os.environ["FPH_CITY_SLUG"].strip()
+    if os.environ.get("FPH_OFFERUP_CITY"):
+        loc["offerup_city"] = os.environ["FPH_OFFERUP_CITY"].strip()
+    if os.environ.get("FPH_TRASHNOTHING_GROUP"):
+        loc["trashnothing_group"] = os.environ["FPH_TRASHNOTHING_GROUP"].strip()
+    if os.environ.get("FPH_NEXTDOOR_CITY"):
+        loc["nextdoor_city"] = os.environ["FPH_NEXTDOOR_CITY"].strip()
+    if os.environ.get("FPH_FACEBOOK_CITY"):
+        loc["facebook_marketplace_city"] = os.environ["FPH_FACEBOOK_CITY"].strip()
 
     sources = data.setdefault("sources", {})
     for key, env_name in [
         ("craigslist", "FPH_SOURCE_CRAIGSLIST"),
         ("ksl", "FPH_SOURCE_KSL"),
         ("facebook", "FPH_SOURCE_FACEBOOK"),
+        ("offerup", "FPH_SOURCE_OFFERUP"),
+        ("trashnothing", "FPH_SOURCE_TRASHNOTHING"),
+        ("nextdoor", "FPH_SOURCE_NEXTDOOR"),
     ]:
         flag = _env_bool(env_name)
         if flag is not None:
@@ -247,6 +260,10 @@ DEFAULTS: dict[str, Any] = {
         "timezone": "UTC",
         "craigslist_site": "",
         "facebook_marketplace_city": "",
+        "city_slug": "",
+        "offerup_city": "",
+        "trashnothing_group": "",
+        "nextdoor_city": "",
         "geocode_zip": True,
     },
     "search": {
@@ -259,6 +276,9 @@ DEFAULTS: dict[str, Any] = {
         "craigslist": True,
         "ksl": False,
         "facebook": False,
+        "offerup": False,
+        "trashnothing": False,
+        "nextdoor": False,
         "json_file": "",
         "email_dir": "",
         "craigslist_fetch_details": True,
@@ -325,6 +345,10 @@ class LocationConfig:
     timezone: str
     craigslist_site: str
     facebook_marketplace_city: str
+    city_slug: str
+    offerup_city: str
+    trashnothing_group: str
+    nextdoor_city: str
     geocode_zip: bool
 
     @property
@@ -411,6 +435,10 @@ def load_config(explicit: str | Path | None = None, *, require_location: bool = 
         timezone=str(loc_raw.get("timezone") or "UTC"),
         craigslist_site=str(loc_raw.get("craigslist_site") or "").strip(),
         facebook_marketplace_city=str(loc_raw.get("facebook_marketplace_city") or "").strip(),
+        city_slug=str(loc_raw.get("city_slug") or "").strip(),
+        offerup_city=str(loc_raw.get("offerup_city") or "").strip(),
+        trashnothing_group=str(loc_raw.get("trashnothing_group") or "").strip(),
+        nextdoor_city=str(loc_raw.get("nextdoor_city") or "").strip(),
         geocode_zip=bool(loc_raw.get("geocode_zip", True)),
     )
     if require_location:

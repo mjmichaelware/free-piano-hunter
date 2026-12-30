@@ -43,6 +43,11 @@ ACCESSORY_RE = re.compile(
     r"cable|midi cable)\b",
     re.I,
 )
+TOY_RE = re.compile(
+    r"\b(toy(?:\s+piano|\s+keyboard)?|kids?(?:\s+piano|\s+keyboard)|"
+    r"child(?:ren)?(?:'s)?\s+(?:piano|keyboard)|play(?:\s+|-)piano)\b",
+    re.I,
+)
 INSTRUMENT_RE = re.compile(
     r"\b(piano|keyboard|key\s*board|clavinova|privia|synthesi[sz]er|synth)\b",
     re.I,
@@ -102,7 +107,15 @@ def confirm_free(item: dict[str, Any], text: str) -> bool:
     says_free = bool(FREE_RE.search(cleaned))
     if price in (1, None) and says_free:
         return True
-    if price is None and item.get("source") in {"json", "email", "ksl", "facebook"} and says_free:
+    if price is None and item.get("source") in {
+        "json",
+        "email",
+        "ksl",
+        "facebook",
+        "offerup",
+        "trashnothing",
+        "nextdoor",
+    } and says_free:
         return True
     return False
 
@@ -135,6 +148,15 @@ def classify_listing(item: dict[str, Any], *, near_misses: bool = False) -> Clas
     accessory_hit = bool(ACCESSORY_RE.search(text))
     describes_playable = bool(spec or keys == 88 or weighted or digital or SHORT_KEYS_RE.search(text))
     accessory_only = accessory_hit and not describes_playable
+    toy = bool(TOY_RE.search(text)) and not (spec and spec.qualifies) and keys != 88
+
+    if toy:
+        return Classification(
+            status="rejected",
+            score=-45,
+            reasons=["Toy or children's keyboard."],
+            free_confirmed=free,
+        )
 
     if accessory_only:
         return Classification(
