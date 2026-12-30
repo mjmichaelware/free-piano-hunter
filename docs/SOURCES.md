@@ -38,6 +38,42 @@ Marketplace usually redirects logged-out clients to login. The optional probe re
 
 Set `location.facebook_marketplace_city` to your Marketplace city slug if you enable `sources.facebook`.
 
+## OfferUp
+
+OfferUp is optional and off by default. Enable `sources.offerup` and set `location.offerup_city` or `location.city_slug` to your OfferUp city slug, for example `your-city-st`.
+
+The scanner reads public category pages:
+
+```text
+https://offerup.com/c/musical-instruments/music-keyboard/in/YOUR_CITY_SLUG
+https://offerup.com/c/musical-instruments/in/YOUR_CITY_SLUG
+https://offerup.com/t/free/in/YOUR_CITY_SLUG
+```
+
+Listing JSON is taken from the public `__NEXT_DATA__` payload. Individual item pages often return HTTP 403 to plain clients, so those pages are not opened. Locations are city names; exact distance is usually unknown.
+
+## Trash Nothing
+
+Trash Nothing is optional and off by default. Enable `sources.trashnothing` and set `location.trashnothing_group` or `location.city_slug` to the public group slug, for example `your-city-freecycle`.
+
+```text
+https://trashnothing.com/YOUR_GROUP_SLUG/browse
+https://trashnothing.com/YOUR_GROUP_SLUG/browse?search=piano
+```
+
+Only offer posts are kept. When a public post includes coordinates, distance is computed from your configured center.
+
+## Nextdoor
+
+Nextdoor is optional and off by default. Enable `sources.nextdoor` and set `location.nextdoor_city` or `location.city_slug` to your Marketplace city slug, for example `your-city--st`.
+
+```text
+https://nextdoor.com/marketplace/YOUR_CITY_SLUG/free/musical-instruments/
+https://nextdoor.com/marketplace/YOUR_CITY_SLUG/free/
+```
+
+Logged-out pages show a limited public selection, with city-level locations and usually no dates. If Nextdoor redirects to login, the source is reported as unavailable. The scanner does not sign in.
+
 ## JSON file
 
 ```sh

@@ -1,0 +1,33 @@
+{
+  "data": {
+    "categoryAbbr": "zip",
+    "location": {
+      "url": "examplecity.craigslist.org",
+      "radius": 5
+    },
+    "areas": {},
+    "humanReadableParams": [
+      {"key": "postal", "value": "12345"},
+      {"key": "search_distance", "value": "5"}
+    ],
+    "decode": {
+      "minPostingId": 7000000000,
+      "minPostedDate": 1700000000,
+      "locationDescriptions": ["", "Example Neighborhood"]
+    },
+    "items": [
+      [
+        12345,
+        3600,
+        0,
+        0,
+        "0:1~40.0~-100.0",
+        [4, "0:abc123"],
+        [6, "example-city-yamaha-p-125"],
+        [10, "free"],
+        [13, "listingKeyP125"],
+        "Yamaha P-125 digital piano 88 weighted"
+      ]
+    ]
+  }
+}
