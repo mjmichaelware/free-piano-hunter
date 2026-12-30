@@ -20,6 +20,9 @@ jobs:
           java-version: "17"
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          # The default package list still includes the removed "tools" SDK package.
+          packages: platform-tools platforms;android-35 build-tools;35.0.0
       - name: Decode release keystore when secrets are present
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
