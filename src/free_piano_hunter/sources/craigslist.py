@@ -292,6 +292,25 @@ def fetch_detail(http: HTTP, cfg: AppConfig, item: dict[str, Any], download_dir=
                     raise
 
 
+def split_terms(terms: list[str]) -> list[str]:
+    """Return the configured search terms as separate Craigslist queries.
+
+    Craigslist stops returning results when many terms are joined with "|":
+    the full list of ~28 terms returns 0 listings, while "piano" alone returns
+    dozens. Searching one term at a time and merging by posting id avoids that.
+    Any "|" already inside a configured term is split as well.
+    """
+    out: list[str] = []
+    seen: set[str] = set()
+    for term in terms:
+        for piece in str(term).split("|"):
+            piece = " ".join(piece.split())
+            if piece and piece.lower() not in seen:
+                seen.add(piece.lower())
+                out.append(piece)
+    return out
+
+
 def collect_craigslist(
     http: HTTP,
     cfg: AppConfig,
@@ -299,49 +318,60 @@ def collect_craigslist(
     near_misses: bool = False,
     include_wider: bool = False,
 ) -> tuple[dict[str, dict[str, Any]], dict[str, Any]]:
-    query = "|".join(cfg.terms)
+    queries: list[str | None] = list(split_terms(cfg.terms))
     radius = cfg.location.radius_miles
     wider = float((cfg.raw.get("search") or {}).get("wider_radius_miles") or 50)
+    searches: list[tuple[str, str | None, float, str, int | None]] = []
     if near_misses:
-        searches = [
-            ("msa", "digital piano", radius, "priceasc", None),
-            ("msa", "digital|weighted|88|clavinova|privia|hammer", wider, "priceasc", 1200),
-            ("sss", "digital piano|electric piano|electronic piano|weighted keys|hammer action|clavinova|privia", min(wider, 15), "priceasc", 700),
-            ("zip", query, wider, "date", None),
-            ("msa", query, wider, "date", 1),
-            ("sss", query, wider, "date", 1),
-        ]
+        searches.append(("msa", "digital piano", radius, "priceasc", None))
+        for q in split_terms(["digital", "weighted", "88", "clavinova", "privia", "hammer"]):
+            searches.append(("msa", q, wider, "priceasc", 1200))
+        for q in split_terms(
+            ["digital piano", "electric piano", "electronic piano", "weighted keys", "hammer action", "clavinova", "privia"]
+        ):
+            searches.append(("sss", q, min(wider, 15), "priceasc", 700))
+        for q in queries:
+            searches.append(("zip", q, wider, "date", None))
+            searches.append(("msa", q, wider, "date", 1))
+            searches.append(("sss", q, wider, "date", 1))
     else:
-        searches = [
-            ("zip", query, radius, "date", None),
-            ("msa", query, radius, "date", 1),
-            ("sss", query, radius, "date", 1),
-            ("zip", None, radius, "date", None),
-        ]
+        for q in queries:
+            searches.append(("zip", q, radius, "date", None))
+            searches.append(("msa", q, radius, "date", 1))
+            searches.append(("sss", q, radius, "date", 1))
+        # Also scan every nearby free listing and keep music-related titles,
+        # so a free piano whose title uses none of the terms is still caught.
+        searches.append(("zip", None, radius, "date", None))
         if include_wider:
-            searches.append(("zip", query, wider, "date", None))
+            for q in queries:
+                searches.append(("zip", q, wider, "date", None))
 
-    status: dict[str, Any] = {"status": "ok", "errors": [], "searches": []}
+    status: dict[str, Any] = {"status": "ok", "errors": [], "searches": [], "queries": len(queries)}
     collected: dict[str, dict[str, Any]] = {}
+    raw_ids: set[str] = set()
+    succeeded = 0
     for category, q, search_radius, sort, max_price in searches:
         if "craigslist" in http.blocked:
             break
         try:
             rows, info = craigslist_search(http, cfg, category, q, search_radius, sort, max_price)
             info["tag"] = category
+            info["query"] = q
             status["searches"].append(info)
+            succeeded += 1
             actual = info.get("actual_radius_miles")
             if actual is not None and float(actual) != float(search_radius):
-                status.setdefault("warnings", []).append(
+                warning = (
                     f"Requested {search_radius} miles; Craigslist used {actual}. Coordinates are filtered locally."
                 )
+                if warning not in status.setdefault("warnings", []):
+                    status["warnings"].append(warning)
             if max_price is not None:
                 readable = {p.get("key"): str(p.get("value")) for p in info["humanReadableParams"] if isinstance(p, dict)}
-                if readable.get("max_price") not in {str(max_price), None} and readable.get("max_price") != str(max_price):
-                    # Some responses omit max_price from humanReadableParams even when applied.
-                    if "max_price" in readable and readable.get("max_price") != str(max_price):
-                        raise SourceError(f"Craigslist did not confirm max_price={max_price} for {category}")
+                if "max_price" in readable and readable.get("max_price") != str(max_price):
+                    raise SourceError(f"Craigslist did not confirm max_price={max_price} for {category}")
             for row in rows:
+                raw_ids.add(row["key"])
                 row["_wide"] = bool(near_misses or search_radius > radius)
                 if q is None and not RELEVANT.search(row["title"]):
                     continue
@@ -350,6 +380,7 @@ def collect_craigslist(
                     collected[row["key"]] = row
         except Exception as exc:
             status["errors"].append(str(exc))
+    status["unique_results"] = len(raw_ids)
     if status["errors"]:
-        status["status"] = "partial" if status["searches"] else "failed"
+        status["status"] = "partial" if succeeded else "failed"
     return collected, status

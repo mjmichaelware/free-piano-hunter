@@ -1,7 +1,11 @@
-# Scheduled scans are DISABLED by default.
-# This workflow runs only when started manually from the Actions tab.
-# To enable a schedule from a phone, follow docs/SCHEDULING.md.
-# Keep the schedule commented out until you intentionally turn it on.
+# Scheduled scans run on GitHub Actions, so no bot or phone has to stay awake.
+# Alerts go straight from the scanner to the ntfy topic in the FPH_NTFY_TOPIC secret.
+#
+# GitHub cron is UTC. The times below are written for Mountain Standard Time (UTC-7):
+#   */15 14-23 * * *  -> every 15 min, 07:00-16:45 MST
+#   */15 0-4 * * *    -> every 15 min, 17:00-21:45 MST
+#   0 6,7,10 * * *    -> 23:00, 00:00, 03:00 MST
+# During daylight saving time (MDT, UTC-6) each run lands one hour later locally.
 #
 # Seen listings are stored as encrypted hunter.db.enc in the Actions cache.
 # The cache key does not include ZIP, coordinates, or the ntfy topic.
@@ -10,11 +14,15 @@ name: Scan classifieds
 
 on:
   workflow_dispatch:
-  # schedule:
-  #   # Every 30 minutes during 08:00-21:30 UTC. Adjust for your timezone.
-  #   - cron: "*/30 8-21 * * *"
-  #   # A few times at night.
-  #   - cron: "0 0,3,6 * * *"
+    inputs:
+      test_notification:
+        description: "Send one test push to the configured ntfy topic (no scan)"
+        type: boolean
+        default: false
+  schedule:
+    - cron: "*/15 14-23 * * *"
+    - cron: "*/15 0-4 * * *"
+    - cron: "0 6,7,10 * * *"
 
 concurrency:
   group: scan-classifieds
@@ -54,7 +62,24 @@ jobs:
           fi
           mkdir -p "${FPH_DATA_DIR}"
           free-piano-hunter state-decrypt
+      - name: Test notification
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.test_notification }}
+        env:
+          FPH_NTFY_TOPIC: ${{ secrets.FPH_NTFY_TOPIC }}
+        run: |
+          if [ -z "${FPH_NTFY_TOPIC}" ]; then
+            echo "Set the FPH_NTFY_TOPIC secret before sending a test notification."
+            exit 1
+          fi
+          curl -fsS -X POST \
+            -H "Title: Free Piano Hunter test" \
+            -H "Priority: high" \
+            -H "Tags: piano" \
+            --data "Test push from the GitHub Actions piano watch. Alerts will arrive here." \
+            "https://ntfy.sh/${FPH_NTFY_TOPIC}" > /dev/null
+          echo "Test notification sent."
       - name: Scan
+        if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.test_notification) }}
         env:
           FPH_ZIP: ${{ secrets.FPH_ZIP }}
           FPH_LAT: ${{ secrets.FPH_LAT }}
@@ -63,6 +88,14 @@ jobs:
           FPH_TIMEZONE: ${{ secrets.FPH_TIMEZONE }}
           FPH_NTFY_TOPIC: ${{ secrets.FPH_NTFY_TOPIC }}
           FPH_STATE_KEY: ${{ secrets.FPH_STATE_KEY }}
+          FPH_CITY_SLUG: ${{ secrets.FPH_CITY_SLUG }}
+          FPH_OFFERUP_CITY: ${{ secrets.FPH_OFFERUP_CITY }}
+          FPH_TRASHNOTHING_GROUP: ${{ secrets.FPH_TRASHNOTHING_GROUP }}
+          FPH_NEXTDOOR_CITY: ${{ secrets.FPH_NEXTDOOR_CITY }}
+          FPH_SOURCE_OFFERUP: "true"
+          FPH_SOURCE_TRASHNOTHING: "true"
+          FPH_SOURCE_NEXTDOOR: "true"
+          FPH_SEED_FIRST_RUN: "1"
           FPH_DATA_DIR: ${{ github.workspace }}/data
           FPH_PUBLIC_LOG: "1"
         run: |
@@ -70,8 +103,12 @@ jobs:
             echo "Set the FPH_ZIP secret before running a scan."
             exit 1
           fi
+          if [ -z "${FPH_NTFY_TOPIC}" ]; then
+            echo "Set the FPH_NTFY_TOPIC secret so alerts can reach your phone."
+            exit 1
+          fi
           mkdir -p "${FPH_DATA_DIR}"
-          free-piano-hunter scan --craigslist-only --public-log
+          free-piano-hunter scan --public-log
       - name: Encrypt listing history
         if: always() && hashFiles('data/hunter.db') != ''
         env:
