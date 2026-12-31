@@ -97,7 +97,23 @@ The image installs the `gcp` extra so Cloud Storage state works if you later poi
 
 ## GitHub Actions
 
-`.github/workflows/scan.yml` is **disabled by default**. It only runs when started manually (`workflow_dispatch`) until you uncomment the `schedule:` block. GitHub Actions can be the always-on host if the phone is not a reliable cron machine.
+`.github/workflows/scan.yml` runs on a schedule and can also be started manually (`workflow_dispatch`). GitHub Actions is the always-on host if the phone is not a reliable cron machine. Alerts go straight from the scanner to your ntfy topic.
+
+GitHub cron is UTC. The committed schedule is written for Mountain Standard Time (UTC-7):
+
+| Cron (UTC) | Mountain Standard Time |
+| --- | --- |
+| `*/15 14-23 * * *` | every 15 minutes, 07:00-16:45 |
+| `*/15 0-4 * * *` | every 15 minutes, 17:00-21:45 |
+| `0 6,7,10 * * *` | 23:00, 00:00, 03:00 |
+
+During daylight saving time (MDT, UTC-6) each run lands one hour later locally. GitHub may delay scheduled runs.
+
+The workflow scans Craigslist, OfferUp, Trash Nothing, and Nextdoor. KSL and Facebook stay off because they block plain HTTP or need a login.
+
+`FPH_SEED_FIRST_RUN=1` makes the first run, or any run whose saved history is empty, record existing listings without sending alerts. Later runs alert only on new listings.
+
+To send one test push without scanning, run the workflow manually with **test_notification** checked.
 
 Do not put a real ZIP, coordinates, or ntfy topic in the workflow file. Store them as repository secrets. The scan step sets `FPH_PUBLIC_LOG=1`, so public Actions logs omit your ZIP, coordinates, and ntfy topic.
 
@@ -118,7 +134,7 @@ You can do this in the phone browser. If **Settings** is missing, switch the bro
    - `FPH_STATE_KEY` — a long random passphrase used only to encrypt listing history
 4. Open **Actions**. If GitHub asks to enable workflows, enable them.
 5. Open **Scan classifieds → Run workflow** once to confirm a manual run succeeds.
-6. To turn on the timer, open `.github/workflows/scan.yml`, tap the pencil, uncomment the `schedule:` block, and commit to `main`. Leave that block commented until you want scheduled scans.
+6. The timer is already on in `scan.yml`. To change it, edit the `schedule:` block (cron times are UTC).
 
 GitHub may delay scheduled runs on a public repository. If the schedule stops after a long quiet period, run the workflow manually once from the Actions tab.
 
@@ -133,6 +149,9 @@ gh secret set FPH_RADIUS_MILES
 gh secret set FPH_TIMEZONE
 gh secret set FPH_NTFY_TOPIC
 gh secret set FPH_STATE_KEY
+gh secret set FPH_OFFERUP_CITY
+gh secret set FPH_TRASHNOTHING_GROUP
+gh secret set FPH_NEXTDOOR_CITY
 ```
 
 ## Google Cloud

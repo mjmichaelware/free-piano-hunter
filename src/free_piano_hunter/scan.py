@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 from typing import Any
 
@@ -294,15 +295,24 @@ def run_scan(
 
     alert_on = set((cfg.section("classify").get("alert_on") or ["match"]))
     fresh = [c for c in result["candidates"] if c.get("status") in alert_on]
-    if not dry_run and fresh:
+    # Optional silent baseline: when FPH_SEED_FIRST_RUN is set and the listing
+    # history is empty (first run, or the saved history was lost), record what is
+    # already posted without sending alerts, so old listings do not flood the phone.
+    seed_requested = (os.environ.get("FPH_SEED_FIRST_RUN") or "").strip().lower() in {"1", "true", "yes", "on"}
+    seeding = seed_requested and not dry_run and store.stats()["runs"] == 0
+    result["seeded_silently"] = seeding
+    if seeding:
+        result["alerts"] = []
+        result["seed_suppressed_alerts"] = len(fresh)
+    elif not dry_run and fresh:
         result["alerts"] = notify_matches(http, cfg, fresh)
-        for item in fresh:
+        for item in ([] if seeding else fresh):
             try:
                 create_issue(http, cfg, item)
             except Exception as exc:
                 result.setdefault("export_errors", []).append(f"github: {exc}")
         try:
-            sheet_status = append_sheet(cfg, fresh)
+            sheet_status = append_sheet(cfg, [] if seeding else fresh)
             result["sheets"] = sheet_status
         except Exception as exc:
             result.setdefault("export_errors", []).append(f"sheets: {exc}")

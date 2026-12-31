@@ -265,7 +265,7 @@ See [SCHEDULING.md](SCHEDULING.md).
 
 ## GitHub Actions scheduled workflow
 
-The workflow is disabled by default. Until the `schedule:` block is uncommented, it runs only from the Actions UI (`workflow_dispatch`).
+The workflow runs on the schedule in `scan.yml` and can also be started from the Actions UI (`workflow_dispatch`).
 
 On a phone, add secrets and enable the schedule from the GitHub website. Step-by-step instructions are in [SCHEDULING.md](SCHEDULING.md#enable-from-the-github-website-on-a-phone). Required secrets: `FPH_ZIP`, `FPH_STATE_KEY`, and any alert topic such as `FPH_NTFY_TOPIC`. Optional: `FPH_LAT`, `FPH_LON`, `FPH_RADIUS_MILES`, `FPH_TIMEZONE`.
 
@@ -280,7 +280,6 @@ gh secret set FPH_RADIUS_MILES
 gh secret set FPH_TIMEZONE
 gh secret set FPH_NTFY_TOPIC
 gh secret set FPH_STATE_KEY
-# Then edit .github/workflows/scan.yml and uncomment the schedule block.
 ```
 
 Each run restores encrypted `data/hunter.db.enc` from the Actions cache, decrypts it with `FPH_STATE_KEY`, scans, then encrypts and saves the history again. That listing history is what stops repeat alerts. Public logs redact ZIP, coordinates, and the ntfy topic. Do not upload `data/` as a workflow artifact.
